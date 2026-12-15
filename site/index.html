@@ -388,6 +388,27 @@ footer a{color:var(--muted)}
 .chips li{font:600 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;background:var(--blue-soft);color:var(--blue-ink);padding:7px 8px;border-radius:3px}
 @media (max-width:900px){.team{grid-template-columns:1fr;max-width:620px}}
 @media (max-width:520px){.member{grid-template-columns:1fr;gap:16px;padding:20px}.member svg{width:104px;height:104px}}
+/* option 1: phone books itself */
+.ph-scr{position:relative}
+.ph-slots i{transition:background .2s,border-color .2s,color .2s}
+.ph-go{transition:transform .12s,filter .12s;display:block}
+.ph-go.down{transform:scale(.94);filter:brightness(.85)}
+.tap{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid #0A0A0A;box-shadow:0 2px 6px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:translate .7s cubic-bezier(.4,0,.2,1),opacity .3s;z-index:3}
+.tap.press{animation:press .3s}
+@keyframes press{50%{scale:.7;background:rgba(255,255,255,.9)}}
+.toast{position:absolute;left:8px;right:8px;top:8px;z-index:4;display:flex;align-items:center;gap:6px;background:#0A0A0A;color:#fff;border-radius:10px;padding:8px 9px;font:700 10px/1.25 var(--f-body);opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .3s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast b{flex:none;width:16px;height:16px;border-radius:50%;background:#1BC47D;display:grid;place-items:center;font-size:10px}
+.toast small{display:block;font-weight:500;color:#C9D1FF}
+@media (prefers-reduced-motion:reduce){.tap,.toast{display:none}}
+/* hero entrance animation */
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+.hero .lap{animation:rise .7s cubic-bezier(.2,.8,.2,1) .1s both}
+.hero .ph{animation:rise .7s cubic-bezier(.2,.8,.2,1) .35s both}
+.hero .chip{animation:pop .45s cubic-bezier(.2,.8,.2,1) both}
+.hero .c1{animation-delay:.8s}.hero .c2{animation-delay:.95s}.hero .c3{animation-delay:1.1s}
+@media (prefers-reduced-motion:reduce){.hero .lap,.hero .ph,.hero .chip{animation:none}}
 </style>
 </head>
 <body>
@@ -440,11 +461,13 @@ footer a{color:var(--muted)}
         </div>
         <div class="ph">
           <div class="ph-notch"></div>
+          <div class="toast" aria-hidden="true"><b>&#10003;</b><span>Booked<small>Sat 14, 12:00</small></span></div>
           <div class="ph-scr">
             <b class="ph-t">Pick a time</b>
             <span class="ph-day">Saturday 14</span>
-            <div class="ph-slots"><i>9:00</i><i class="on">10:30</i><i>12:00</i><i class="x">13:30</i><i>15:00</i><i>16:30</i></div>
+            <div class="ph-slots"><i>9:00</i><i>10:30</i><i>12:00</i><i class="x">13:30</i><i>15:00</i><i>16:30</i></div>
             <em class="ph-go">Confirm booking</em>
+            <span class="tap" aria-hidden="true"></span>
           </div>
         </div>
         <span class="chip c1">Online booking</span>
@@ -884,5 +907,29 @@ footer a{color:var(--muted)}
   if(mq.addEventListener){mq.addEventListener('change',sync);}
 })();
 </script>
+<script>{
+const scr=document.querySelector('.ph-scr'),tap=scr.querySelector('.tap'),go=scr.querySelector('.ph-go'),slot=scr.querySelectorAll('.ph-slots i')[2],toast=document.querySelector('.toast');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers=[];
+const at=(ms,f)=>timers.push(setTimeout(f,ms));
+const centre=el=>{const a=scr.getBoundingClientRect(),b=el.getBoundingClientRect();return [b.left-a.left+b.width/2,b.top-a.top+b.height/2]};
+const move=(el,dx=0)=>{const [x,y]=centre(el);tap.style.translate=`${x+dx}px ${y}px`};
+function cycle(){
+  timers.forEach(clearTimeout);timers=[];
+  slot.classList.remove('on');go.classList.remove('down');toast.classList.remove('show');
+  tap.style.transition='none';move(go,30);tap.style.opacity=0;void tap.offsetWidth;tap.style.transition='';
+  at(300,()=>{tap.style.opacity=1});
+  at(500,()=>move(slot));
+  at(1300,()=>{tap.classList.remove('press');void tap.offsetWidth;tap.classList.add('press');slot.classList.add('on')});
+  at(2100,()=>move(go));
+  at(2900,()=>{tap.classList.remove('press');void tap.offsetWidth;tap.classList.add('press');go.classList.add('down')});
+  at(3150,()=>go.classList.remove('down'));
+  at(3300,()=>{toast.classList.add('show');tap.style.opacity=0});
+  at(6000,()=>toast.classList.remove('show'));
+  at(7000,cycle);
+}
+if(!reduce)setTimeout(cycle,1400);
+else slot.classList.add('on');
+}</script>
 </body>
 </html>
